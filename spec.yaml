@@ -15,14 +15,41 @@ commands:
     # -y is non-interactive, and -a targets the agents commonly shipped in
     # Docker sandbox templates. Falls back to fetching SKILL.md directly if npx
     # or the registry is unavailable.
-    - command: ["sh", "-c", "set -eu; url=\"https://raw.githubusercontent.com/UditAkhourii/adhd/main/skills/adhd/SKILL.md\"; ok=0; if command -v npx >/dev/null 2>&1; then npx --yes skills add UditAkhourii/adhd -g -y --copy -a claude-code codex gemini-cli cursor github-copilot opencode && ok=1 || ok=0; fi; if [ \"$ok\" != \"1\" ]; then echo 'adhd-kit: skills CLI unavailable/failed — installing SKILL.md directly' >&2; for base in .claude .codex .gemini; do d=\"$HOME/$base/skills/adhd\"; mkdir -p \"$d\" && curl -fsSL \"$url\" -o \"$d/SKILL.md\" || true; done; fi; echo 'adhd-kit: skill installed'"]
+    - command: |
+        set -eu
+        url="https://raw.githubusercontent.com/UditAkhourii/adhd/main/skills/adhd/SKILL.md"
+        ok=0
+        if command -v npx >/dev/null 2>&1; then
+          npx --yes skills add UditAkhourii/adhd -g -y --copy \
+            -a claude-code codex gemini-cli cursor github-copilot opencode && ok=1 || ok=0
+        fi
+        if [ "$ok" != "1" ]; then
+          echo 'adhd-kit: skills CLI unavailable/failed — installing SKILL.md directly' >&2
+          for base in .claude .codex .gemini; do
+            d="$HOME/$base/skills/adhd"
+            mkdir -p "$d" && curl -fsSL "$url" -o "$d/SKILL.md" || true
+          done
+        fi
+        echo 'adhd-kit: skill installed'
       user: "1000"
       description: Install the ADHD skill for the sandbox agent (skills CLI, with a direct SKILL.md fallback)
 
   startup:
     # Safety net for sandboxes whose agent home isn't carried over: if no ADHD
     # SKILL.md is present in any known location, fetch it directly (cheap, no npx).
-    - command: ["sh", "-c", "set -eu; ls \"$HOME\"/.claude/skills/adhd/SKILL.md \"$HOME\"/.codex/skills/adhd/SKILL.md \"$HOME\"/.gemini/skills/adhd/SKILL.md >/dev/null 2>&1 || { echo 'adhd-kit: skill missing — restoring SKILL.md' >&2; url=\"https://raw.githubusercontent.com/UditAkhourii/adhd/main/skills/adhd/SKILL.md\"; for base in .claude .codex .gemini; do d=\"$HOME/$base/skills/adhd\"; mkdir -p \"$d\" && curl -fsSL \"$url\" -o \"$d/SKILL.md\" || true; done; }"]
+    - command: |
+        set -eu
+        if ! ls "$HOME"/.claude/skills/adhd/SKILL.md \
+               "$HOME"/.codex/skills/adhd/SKILL.md \
+               "$HOME"/.gemini/skills/adhd/SKILL.md >/dev/null 2>&1; then
+          echo 'adhd-kit: skill missing — restoring SKILL.md' >&2
+          url="https://raw.githubusercontent.com/UditAkhourii/adhd/main/skills/adhd/SKILL.md"
+          for base in .claude .codex .gemini; do
+            d="$HOME/$base/skills/adhd"
+            mkdir -p "$d" && curl -fsSL "$url" -o "$d/SKILL.md" || true
+          done
+        fi
+      user: "1000"
       description: Restore the ADHD skill if it is missing at boot (idempotent)
 
 # Appended to the running agent's memory file at startup, so the agent discovers
