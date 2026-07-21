@@ -37,18 +37,23 @@ commands:
   startup:
     # Safety net for sandboxes whose agent home isn't carried over: if no ADHD
     # SKILL.md is present in any known location, fetch it directly (cheap, no npx).
-    - command: |
-        set -eu
-        if ! ls "$HOME"/.claude/skills/adhd/SKILL.md \
-               "$HOME"/.codex/skills/adhd/SKILL.md \
-               "$HOME"/.gemini/skills/adhd/SKILL.md >/dev/null 2>&1; then
-          echo 'adhd-kit: skill missing — restoring SKILL.md' >&2
-          url="https://raw.githubusercontent.com/UditAkhourii/adhd/main/skills/adhd/SKILL.md"
-          for base in .claude .codex .gemini; do
-            d="$HOME/$base/skills/adhd"
-            mkdir -p "$d" && curl -fsSL "$url" -o "$d/SKILL.md" || true
-          done
-        fi
+    # startup `command` is typed []string (argv), unlike install's string form,
+    # so this is a list whose last element is the shell script.
+    - command:
+        - sh
+        - -c
+        - |
+          set -eu
+          if ! ls "$HOME"/.claude/skills/adhd/SKILL.md \
+                 "$HOME"/.codex/skills/adhd/SKILL.md \
+                 "$HOME"/.gemini/skills/adhd/SKILL.md >/dev/null 2>&1; then
+            echo 'adhd-kit: skill missing — restoring SKILL.md' >&2
+            url="https://raw.githubusercontent.com/UditAkhourii/adhd/main/skills/adhd/SKILL.md"
+            for base in .claude .codex .gemini; do
+              d="$HOME/$base/skills/adhd"
+              mkdir -p "$d" && curl -fsSL "$url" -o "$d/SKILL.md" || true
+            done
+          fi
       user: "1000"
       description: Restore the ADHD skill if it is missing at boot (idempotent)
 
